@@ -45,11 +45,10 @@
       age
       sops
       gemini-cli
-      claude-code
 
-      (writeShellScriptBin "doom" "CHEMACS_PROFILE=doom exec ${pkgs.emacs30-pgtk}/bin/emacs \"$@\"")
-      (writeShellScriptBin "emacs-nox" "CHEMACS_PROFILE=vanilla exec ${pkgs.emacs30-pgtk}/bin/emacs -nw \"$@\"")
-      (writeShellScriptBin "doom-nox" "CHEMACS_PROFILE=doom exec ${pkgs.emacs30-pgtk}/bin/emacs -nw \"$@\"")
+      (writeShellScriptBin "doom" "CHEMACS_PROFILE=doom exec ${pkgs.emacs-pgtk}/bin/emacs \"$@\"")
+      (writeShellScriptBin "emacs-nox" "CHEMACS_PROFILE=vanilla exec ${pkgs.emacs-pgtk}/bin/emacs -nw \"$@\"")
+      (writeShellScriptBin "doom-nox" "CHEMACS_PROFILE=doom exec ${pkgs.emacs-pgtk}/bin/emacs -nw \"$@\"")
     ]
     ++ (
       if ! (builtins.elem hostname ["h-fold41" "h-fold42"])
@@ -60,7 +59,13 @@
       else []
     )
     ++ (
-      if pkgs.system == "x86_64-linux"
+      # Prebuilt AI CLIs need AVX2; the N40L's Turion II Neo (x86-64 baseline) cannot run them.
+      if hostname != "n40l"
+      then [claude-code]
+      else []
+    )
+    ++ (
+      if pkgs.system == "x86_64-linux" && hostname != "n40l"
       then [
         inputs.codex-cli-nix.packages.${pkgs.system}.default
         inputs.opencode-flake.packages.${pkgs.system}.default
@@ -126,7 +131,7 @@
     #package = pkgs.emacs-nox;  # terminal
     # Doom Emacs 성능을 위해 native-comp 기능이 있는 버전 추천
     # nox를 원하면 pkgs.emacs30-nox 등을 써도 되지만, Doom은 기본 패키지를 더 권장
-    package = pkgs.emacs30-pgtk;
+    package = pkgs.emacs-pgtk;
     # 중요: extraConfig와 extraPackages는 모두 삭제
     # 설정 관리는 Chemacs2와 각 Emacs 프로필이 담당
   };
@@ -141,7 +146,12 @@
       tmuxPlugins.catppuccin
       {
         plugin = tmuxPlugins.resurrect;
-        extraConfig = "set -g @resurrect-strategy-nvim 'session'";
+        extraConfig = ''
+          set -g @resurrect-strategy-vim 'session'
+          set -g @resurrect-capture-pane-contents 'on'
+          # restore claude with its original arguments (e.g. --resume <id>)
+          set -g @resurrect-processes '"claude->claude *"'
+        '';
       }
       {
         plugin = tmuxPlugins.continuum;
@@ -192,6 +202,10 @@
   home.file.".guile".text = ''
     (use-modules (ice-9 readline))
     (activate-readline)
+
+    (define atom?
+      (lambda (x)
+        (and (not (pair? x)) (not (null? x)))))
   '';
 
   home.file.".ssh/config".text = ''
@@ -263,19 +277,6 @@
     fi
     if [ -f "/run/secrets/api-keys/zai" ]; then
       export ZAI_API_KEY=$(cat "/run/secrets/api-keys/zai")
-    fi
-
-    # Auto-start logic
-    if [[ $- == *i* ]] && [[ -z "$TMUX" ]] && [[ "$TERM_PROGRAM" != "vscode" ]]; then
-      ${
-      if builtins.elem hostname ["h-fold41" "h-fold42"]
-      then "cd ~/.config/nix-on-droid 2>/dev/null || true"
-      else "cd ~/etc/nixos 2>/dev/null || cd /etc/nixos 2>/dev/null || true"
-    }
-
-      if command -v tmux &> /dev/null; then
-        tmux new-session -A -s main
-      fi
     fi
   '';
 }

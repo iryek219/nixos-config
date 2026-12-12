@@ -105,6 +105,7 @@ in {
       sqlite.dev
       zlib
       zlib.dev
+      inotify-tools
     ];
 
     environment.variables = {
