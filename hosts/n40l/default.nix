@@ -118,7 +118,6 @@ in {
   # ---------------------------------------------------------------- boot ---
   # Legacy BIOS. disko adds the EF02 partition's disk to boot.loader.grub.devices.
   boot.loader.grub.enable = true;
-  boot.initrd.systemd.enable = true;
   boot.tmp.cleanOnBoot = true;
 
   # Chipset watchdog (sp5100_tco, loaded in hardware-configuration.nix):
