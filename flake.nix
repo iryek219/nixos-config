@@ -154,20 +154,20 @@
             ]
             else []
           )
-          ++ (
-            if hostname == "h-tuf"
-            then [
-              inputs.windmill-drill.nixosModules.windmill
-              {
-                services.windmillStack = {
-                  enable = true;
-                  domain = "drill.local";
-                  environmentFile = "/run/keys/windmill.env";
-                };
-              }
-            ]
-            else []
-          )
+          #++ (
+          #  if hostname == "h-tuf"
+          #  then [
+          #    inputs.windmill-drill.nixosModules.windmill
+          #    {
+          #      services.windmillStack = {
+          #        enable = true;
+          #        domain = "drill.local";
+          #        environmentFile = "/run/keys/windmill.env";
+          #      };
+          #    }
+          #  ]
+          #  else []
+          #)
           ++ (
             if wsl
             then [nixos-wsl.nixosModules.default ./modules/wsl.nix]
